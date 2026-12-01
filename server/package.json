@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "make-admin": "node src/scripts/makeAdmin.js"
+    "make-admin": "node src/scripts/makeAdmin.js",
+    "smoke": "node src/scripts/smokeTest.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
