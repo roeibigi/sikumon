@@ -6,6 +6,7 @@ import { connectDB } from './config/db.js';
 const PORT = process.env.PORT || 5000;
 
 try {
+  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not defined (copy .env.example to .env)');
   await connectDB(process.env.MONGO_URI);
   app.listen(PORT, () => console.log(`Server listening on http://localhost:${PORT}`));
 } catch (err) {

@@ -67,3 +67,24 @@ npm run dev
 | `JWT_SECRET` | מפתח סודי לחתימת הטוקן |
 | `JWT_EXPIRES_IN` | תוקף הטוקן, למשל `7d` |
 | `NODE_ENV` | `development` או `production` |
+
+## יצירת מנהל
+
+הרשמה דרך האתר תמיד יוצרת סטודנט. כדי להפוך משתמש קיים למנהל:
+
+```bash
+npm run make-admin --prefix server -- someone@example.com
+```
+
+## API
+
+### אימות (`/api/auth`)
+
+| שיטה | נתיב | הרשאה | תיאור |
+|---|---|---|---|
+| POST | `/register` | כולם | הרשמה (`fullName`, `email`, `password`), מחזיר משתמש ושם קוקי |
+| POST | `/login` | כולם | התחברות (`email`, `password`) |
+| POST | `/logout` | כולם | מחיקת הקוקי |
+| GET | `/me` | מחובר | המשתמש המחובר כרגע |
+
+קודי שגיאה: `400` ולידציה (עם `errors` לכל שדה), `401` לא מחובר, `403` אין הרשאה, `404` לא נמצא, `409` כפילות.
