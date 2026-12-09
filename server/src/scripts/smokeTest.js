@@ -1,19 +1,20 @@
 // בדיקת API מקצה לקצה מול MongoDB אמיתי.
-// מריץ את השרת על פורט זמני, מול מסד נתונים נפרד (sikumon_smoke) שנמחק בסוף,
+// מריץ את השרת על פורט זמני, מול מסד נתונים נפרד (ayelet_smoke) שנמחק בסוף,
 // כך שהנתונים האמיתיים שלכם לא נפגעים.
 // שימוש: npm run smoke --prefix server
 import 'dotenv/config';
+process.env.TZ ||= 'Asia/Jerusalem';
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 import app from '../app.js';
 import User from '../models/User.js';
-import Course from '../models/Course.js';
-import Summary from '../models/Summary.js';
-import Review from '../models/Review.js';
+import Inquiry from '../models/Inquiry.js';
+import Appointment from '../models/Appointment.js';
+import { WORK_DAYS } from '../utils/schedule.js';
 
 process.env.JWT_SECRET ||= 'smoke-test-secret';
 const PORT = 5099;
 const BASE = `http://localhost:${PORT}/api`;
-const LONG_TEXT = 'This summary covers graph traversal: BFS, DFS, shortest paths and more. '.repeat(3);
 
 let passed = 0;
 let failed = 0;
@@ -42,125 +43,152 @@ function client() {
   };
 }
 
-async function register(name, email) {
-  const api = client();
-  const r = await api('POST', '/auth/register', { fullName: name, email, password: 'secret1' });
-  if (r.status !== 201) throw new Error(`register ${email} failed: ${JSON.stringify(r.body)}`);
-  return { api, user: r.body.user };
+// יום עבודה (ראשון–חמישי) לפחות 3 ימים קדימה, בפורמט YYYY-MM-DD
+function futureWorkDay(minDaysAhead) {
+  const d = new Date();
+  d.setDate(d.getDate() + minDaysAhead);
+  while (!WORK_DAYS.includes(d.getDay())) d.setDate(d.getDate() + 1);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+const INQUIRY = {
+  parentName: 'Dana Levi',
+  phone: '052-123 4567',
+  email: 'Dana@Test.com',
+  childName: 'Noa',
+  childAge: 3,
+  message: 'Late walking',
+};
+
 async function run() {
-  console.log('\nAuth');
-  const alice = await register('Alice Author', 'alice@test.com');
-  const bob = await register('Bob Reader', 'bob@test.com');
-  const carol = await register('Carol Reader', 'carol@test.com');
-  const admin = await register('Admin User', 'admin@test.com');
-  await User.updateOne({ email: 'admin@test.com' }, { role: 'admin' });
-  check('registered 4 users', true);
-  check('guest gets 401', (await client()('GET', '/summaries')).status === 401);
+  const guest = client();
+  const dana = client();
+  const yossi = client();
+  const admin = client();
 
-  console.log('\nCourses');
-  let r = await alice.api('POST', '/courses', { name: 'Algorithms', code: 'CS101' });
-  check('student cannot create course (403)', r.status === 403, r);
-  r = await admin.api('POST', '/courses', { name: 'Algorithms', code: 'cs101', lecturer: 'Dr. Levi', semester: 'A' });
-  check('admin creates course (201), code uppercased', r.status === 201 && r.body.course.code === 'CS101', r);
-  const courseId = r.body.course?._id;
-  r = await admin.api('POST', '/courses', { name: 'Algo 2', code: 'CS101' });
-  check('duplicate course code (409)', r.status === 409, r);
-  r = await admin.api('POST', '/courses', { code: '!' });
-  check('invalid course (400 with field errors)', r.status === 400 && r.body.errors?.name && r.body.errors?.code, r);
-  r = await admin.api('PUT', `/courses/${courseId}`, { lecturer: 'Prof. Cohen' });
-  check('admin updates course', r.status === 200 && r.body.course.lecturer === 'Prof. Cohen', r);
-  r = await alice.api('GET', '/courses');
-  check('list courses with summariesCount', r.status === 200 && r.body.courses[0]?.summariesCount === 0, r);
+  console.log('\nInquiries (leave details)');
+  let r = await guest('POST', '/inquiries', { parentName: 'x', phone: '123', email: 'bad' });
+  check('invalid inquiry → 400 with field errors',
+    r.status === 400 && r.body.errors?.phone && r.body.errors?.email && r.body.errors?.childName, r);
+  r = await guest('POST', '/inquiries', { ...INQUIRY, status: 'approved' });
+  check('guest leaves details (201)', r.status === 201, r);
+  const saved = await Inquiry.findOne({ email: 'dana@test.com' });
+  check('status from body ignored, phone cleaned', saved?.status === 'new' && saved.phone === '0521234567', saved);
+  await guest('POST', '/inquiries', { ...INQUIRY, parentName: 'Yossi Cohen', email: 'yossi@test.com' });
 
-  console.log('\nSummaries');
-  r = await alice.api('POST', '/summaries', { title: 'Graphs', content: 'too short', course: courseId });
-  check('short content rejected (400)', r.status === 400 && r.body.errors?.content, r);
-  r = await alice.api('POST', '/summaries', { title: 'Graphs', content: LONG_TEXT, course: new mongoose.Types.ObjectId() });
-  check('non-existing course rejected (400)', r.status === 400, r);
-  r = await alice.api('POST', '/summaries', {
-    title: 'Graphs summary', content: LONG_TEXT, course: courseId, tags: 'BFS, dfs, bfs',
-    avgRating: 5, views: 999, // שדות שאסור לשלוח, צריכים להתעלם
+  r = await guest('GET', '/inquiries');
+  check('guest cannot list inquiries (401)', r.status === 401, r);
+
+  console.log('\nRegistration only after approval');
+  r = await dana('POST', '/auth/register', { fullName: 'Dana Levi', email: 'dana@test.com', password: 'secret1' });
+  check('register before approval → 403', r.status === 403, r);
+  r = await dana('POST', '/auth/register', { fullName: 'Stranger', email: 'nobody@test.com', password: 'secret1' });
+  check('register without inquiry → 403', r.status === 403, r);
+
+  await User.create({
+    fullName: 'Ayelet', email: 'admin@test.com', role: 'admin',
+    passwordHash: await bcrypt.hash('secret1', 10),
   });
-  check('create summary (201)', r.status === 201, r);
-  check('tags normalized, protected fields ignored',
-    JSON.stringify(r.body.summary?.tags) === '["bfs","dfs"]' && r.body.summary.avgRating === 0 && r.body.summary.views === 0, r.body.summary);
-  const sumId = r.body.summary?._id;
+  r = await admin('POST', '/auth/login', { email: 'admin@test.com', password: 'secret1' });
+  check('admin logs in', r.status === 200 && r.body.user.role === 'admin', r);
 
-  r = await bob.api('PUT', `/summaries/${sumId}`, { title: 'Hacked' });
-  check('non-owner cannot edit (403)', r.status === 403, r);
-  r = await admin.api('PUT', `/summaries/${sumId}`, { title: 'Admin edit' });
-  check('admin cannot edit others summary (403)', r.status === 403, r);
-  r = await alice.api('PUT', `/summaries/${sumId}`, { title: 'Graphs – full summary' });
-  check('owner edits (200)', r.status === 200 && r.body.summary.title === 'Graphs – full summary', r);
+  r = await admin('GET', '/inquiries?status=new');
+  check('admin lists new inquiries', r.status === 200 && r.body.inquiries.length === 2, r);
+  r = await admin('PUT', `/inquiries/${saved._id}`, { status: 'wrong' });
+  check('invalid status → 400', r.status === 400, r);
+  r = await admin('PUT', `/inquiries/${saved._id}`, { status: 'approved' });
+  check('admin approves inquiry', r.status === 200 && r.body.inquiry.status === 'approved', r);
+  const yossiInquiry = await Inquiry.findOne({ email: 'yossi@test.com' });
+  await admin('PUT', `/inquiries/${yossiInquiry._id}`, { status: 'approved' });
 
-  r = await bob.api('GET', `/summaries/${sumId}`);
-  check('view by other user counts (views=1)', r.status === 200 && r.body.summary.views === 1, r.body.summary?.views);
-  r = await alice.api('GET', `/summaries/${sumId}`);
-  check('view by author does not count (views=1)', r.body.summary.views === 1, r.body.summary?.views);
-  r = await bob.api('GET', '/summaries/not-an-id');
-  check('invalid id (400)', r.status === 400, r);
-  r = await bob.api('GET', `/summaries/${new mongoose.Types.ObjectId()}`);
-  check('missing summary (404)', r.status === 404, r);
+  r = await dana('POST', '/auth/register', { fullName: 'Dana Levi', email: 'DANA@test.com', password: 'secret1', role: 'admin' });
+  check('register after approval (201), role is parent', r.status === 201 && r.body.user.role === 'parent', r);
+  check('phone copied from inquiry', r.body.user?.phone === '0521234567', r.body.user);
+  const linked = await Inquiry.findById(saved._id);
+  check('inquiry linked to the new user', linked.user?.toString() === r.body.user?._id, linked);
+  r = await client()('POST', '/auth/register', { fullName: 'Dana 2', email: 'dana@test.com', password: 'secret1' });
+  check('register twice → 409', r.status === 409, r);
+  r = await yossi('POST', '/auth/register', { fullName: 'Yossi Cohen', email: 'yossi@test.com', password: 'secret1' });
+  check('second parent registers', r.status === 201, r);
 
-  console.log('\nReviews and rating logic');
-  const R = `/summaries/${sumId}/reviews`;
-  r = await alice.api('POST', R, { rating: 5 });
-  check('cannot rate own summary (403)', r.status === 403, r);
-  r = await bob.api('POST', R, { rating: 4, comment: 'Very clear' });
-  check('bob rates 4 → avg 4, count 1', r.status === 201 && r.body.summaryStats.avgRating === 4 && r.body.summaryStats.reviewsCount === 1, r);
-  const bobReviewId = r.body.review?._id;
-  r = await bob.api('POST', R, { rating: 1 });
-  check('second rating by same user (409)', r.status === 409, r);
-  r = await carol.api('POST', R, { rating: 6 });
-  check('rating 6 rejected (400)', r.status === 400 && r.body.errors?.rating, r);
-  r = await carol.api('POST', R, { rating: 2 });
-  check('carol rates 2 → avg 3, count 2', r.body.summaryStats?.avgRating === 3 && r.body.summaryStats.reviewsCount === 2, r);
-  r = await bob.api('PUT', `${R}/${bobReviewId}`, { rating: 5 });
-  check('bob edits to 5 → avg 3.5', r.status === 200 && r.body.summaryStats.avgRating === 3.5, r);
-  r = await carol.api('PUT', `${R}/${bobReviewId}`, { rating: 1 });
-  check('cannot edit someone else review (403)', r.status === 403, r);
-  r = await bob.api('GET', R);
-  check('list reviews with user names', r.status === 200 && r.body.reviews.length === 2 && r.body.reviews[0].user.fullName, r);
-  r = await admin.api('DELETE', `${R}/${bobReviewId}`);
-  check('admin deletes review → avg 2, count 1', r.status === 200 && r.body.summaryStats.avgRating === 2 && r.body.summaryStats.reviewsCount === 1, r);
-  const stored = await Summary.findById(sumId);
-  check('avgRating/reviewsCount saved on summary', stored.avgRating === 2 && stored.reviewsCount === 1, stored);
+  r = await dana('GET', '/inquiries');
+  check('parent cannot list inquiries (403)', r.status === 403, r);
 
-  console.log('\nSearch, sort, profile');
-  r = await bob.api('POST', '/summaries', { title: 'Sorting algorithms', content: LONG_TEXT, course: courseId, tags: ['sorting'] });
-  const sum2Id = r.body.summary?._id;
-  await carol.api('POST', `/summaries/${sum2Id}/reviews`, { rating: 5 });
-  r = await alice.api('GET', '/summaries?sort=rating');
-  check('sort=rating: best first', r.body.summaries?.[0]?._id === sum2Id, r.body.summaries?.map((s) => s.title));
-  r = await alice.api('GET', '/summaries?sort=views');
-  check('sort=views: most viewed first', r.body.summaries?.[0]?._id === sumId, r.body.summaries?.map((s) => s.title));
-  r = await alice.api('GET', '/summaries?sort=newest');
-  check('sort=newest: newest first', r.body.summaries?.[0]?._id === sum2Id, r.body.summaries?.map((s) => s.title));
-  r = await alice.api('GET', '/summaries?q=sort');
-  check('search by title (q)', r.body.total === 1 && r.body.summaries[0]._id === sum2Id, r.body);
-  r = await alice.api('GET', '/summaries?tag=BFS');
-  check('search by tag', r.body.total === 1 && r.body.summaries[0]._id === sumId, r.body);
-  r = await alice.api('GET', `/summaries?course=${courseId}`);
-  check('filter by course, list has no content', r.body.total === 2 && r.body.summaries[0].content === undefined, r.body);
-  r = await alice.api('GET', '/summaries?q=c%2B%2B');
-  check('regex special chars are safe', r.status === 200 && r.body.total === 0, r);
-  r = await alice.api('GET', '/summaries/mine');
-  check('mine: own summaries + stats', r.status === 200 && r.body.summaries.length === 1 && r.body.stats.avgRating === 2, r.body.stats);
+  console.log('\nFree slots');
+  const day = futureWorkDay(3);
+  r = await guest('GET', `/appointments/slots?date=${day}`);
+  check('guest cannot see slots (401)', r.status === 401, r);
+  r = await dana('GET', '/appointments/slots?date=2026-02-31');
+  check('invalid date → 400', r.status === 400, r);
+  r = await dana('GET', `/appointments/slots?date=${day}`);
+  check('8 slots on a free work day (08:00–14:00, 45 min)', r.status === 200 && r.body.slots.length === 8, r);
+  const [slot1, slot2, slot3] = r.body.slots;
 
-  console.log('\nDeleting');
-  r = await admin.api('DELETE', `/courses/${courseId}`);
-  check('cannot delete course with summaries (409)', r.status === 409, r);
-  r = await bob.api('DELETE', `/summaries/${sumId}`);
-  check('non-owner cannot delete summary (403)', r.status === 403, r);
-  r = await admin.api('DELETE', `/summaries/${sumId}`);
-  check('admin deletes any summary', r.status === 200, r);
-  check('its reviews were deleted too', (await Review.countDocuments({ summary: sumId })) === 0);
-  r = await bob.api('DELETE', `/summaries/${sum2Id}`);
-  check('owner deletes own summary', r.status === 200, r);
-  r = await admin.api('DELETE', `/courses/${courseId}`);
-  check('empty course can be deleted', r.status === 200, r);
+  console.log('\nBooking');
+  r = await dana('POST', '/appointments', { startAt: slot1, parent: 'someone-else' });
+  check('dana books (201), parent is dana', r.status === 201 && r.body.appointment.status === 'booked', r);
+  const apptId = r.body.appointment?._id;
+  r = await yossi('POST', '/appointments', { startAt: slot1 });
+  check('same time again → 409', r.status === 409, r);
+  r = await dana('GET', `/appointments/slots?date=${day}`);
+  check('booked slot no longer free', r.body.slots.length === 7 && !r.body.slots.includes(slot1), r.body.slots);
+
+  const offHour = new Date(slot1);
+  offHour.setMinutes(offHour.getMinutes() + 10);
+  r = await dana('POST', '/appointments', { startAt: offHour.toISOString() });
+  check('time outside the slots → 400', r.status === 400, r);
+  r = await dana('POST', '/appointments', { startAt: '2020-01-05T08:00:00.000Z' });
+  check('time in the past → 400', r.status === 400, r);
+  r = await dana('POST', '/appointments', {});
+  check('missing startAt → 400', r.status === 400, r);
+
+  console.log('\nOwnership');
+  r = await dana('GET', '/appointments');
+  check('dana sees her appointments', r.status === 200 && r.body.appointments.length === 1, r);
+  r = await yossi('GET', '/appointments');
+  check('yossi sees none', r.body.appointments?.length === 0, r);
+  r = await yossi('GET', `/appointments/${apptId}`);
+  check('yossi cannot open dana\'s appointment (403)', r.status === 403, r);
+  r = await yossi('PATCH', `/appointments/${apptId}/cancel`);
+  check('yossi cannot cancel it (403)', r.status === 403, r);
+  r = await admin('GET', `/appointments?date=${day}`);
+  check('admin sees all appointments of the day, with parent name',
+    r.body.appointments?.length === 1 && r.body.appointments[0].parent.fullName === 'Dana Levi', r);
+  r = await dana('GET', '/appointments/not-an-id');
+  check('invalid id → 400', r.status === 400, r);
+
+  console.log('\nMove and cancel');
+  await yossi('POST', '/appointments', { startAt: slot3 });
+  r = await dana('PUT', `/appointments/${apptId}`, { startAt: slot3 });
+  check('move to a taken time → 409', r.status === 409, r);
+  r = await dana('PUT', `/appointments/${apptId}`, { startAt: slot2 });
+  check('move to a free time', r.status === 200 && r.body.appointment.startAt === slot2, r);
+  r = await dana('GET', `/appointments/slots?date=${day}`);
+  check('old time is free again', r.body.slots.includes(slot1) && !r.body.slots.includes(slot2), r.body.slots);
+  r = await dana('PATCH', `/appointments/${apptId}/cancel`);
+  check('dana cancels', r.status === 200 && r.body.appointment.status === 'cancelled', r);
+  r = await dana('PATCH', `/appointments/${apptId}/cancel`);
+  check('cancel twice → 400', r.status === 400, r);
+  r = await yossi('POST', '/appointments', { startAt: slot2 });
+  check('cancelled time can be booked again', r.status === 201, r);
+
+  console.log('\n24 hours rule');
+  const soon = await Appointment.create({
+    parent: (await User.findOne({ email: 'dana@test.com' }))._id,
+    startAt: new Date(Date.now() + 2 * 60 * 60 * 1000), // בעוד שעתיים
+  });
+  r = await dana('PATCH', `/appointments/${soon._id}/cancel`);
+  check('parent cannot cancel less than 24h before → 400', r.status === 400, r);
+  r = await dana('PUT', `/appointments/${soon._id}`, { startAt: slot1 });
+  check('parent cannot move less than 24h before → 400', r.status === 400, r);
+  r = await admin('PATCH', `/appointments/${soon._id}/cancel`);
+  check('admin can always cancel', r.status === 200, r);
+
+  console.log('\nLogout');
+  await dana('POST', '/auth/logout');
+  r = await dana('GET', '/appointments');
+  check('after logout → 401', r.status === 401, r);
 }
 
 const uri = process.env.MONGO_URI;
@@ -169,9 +197,9 @@ if (!uri) {
   process.exit(1);
 }
 
-await mongoose.connect(uri, { dbName: 'sikumon_smoke' });
+await mongoose.connect(uri, { dbName: 'ayelet_smoke' });
 await mongoose.connection.dropDatabase();
-await Promise.all([User, Course, Summary, Review].map((m) => m.createIndexes())); // בונה מחדש את האינדקסים הייחודיים אחרי המחיקה
+await Promise.all([User, Inquiry, Appointment].map((m) => m.createIndexes())); // בונה מחדש את האינדקסים אחרי המחיקה
 const server = app.listen(PORT);
 
 try {

@@ -1,25 +1,37 @@
-// הרשמה דרך האתר תמיד יוצרת סטודנט, ולכן מנהל נוצר בסקריפט הזה.
-// שימוש: npm run make-admin -- someone@example.com
+// יצירת חשבון המטפלת (admin). הרשמה דרך האתר תמיד יוצרת הורה,
+// ורק עם פנייה מאושרת, ולכן את חשבון המטפלת יוצרים בסקריפט הזה.
+// שימוש:   npm run make-admin -- <email> <password> "<full name>"
+// אם המשתמש כבר קיים, הוא פשוט הופך למנהל (אין צורך בסיסמה ושם).
 import 'dotenv/config';
+import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { connectDB } from '../config/db.js';
 import User from '../models/User.js';
+import { validatePassword, SALT_ROUNDS } from '../controllers/authController.js';
 
-const email = process.argv[2]?.trim().toLowerCase();
+const [rawEmail, password, fullName = 'איילת ביגי'] = process.argv.slice(2);
+const email = rawEmail?.trim().toLowerCase();
 if (!email) {
-  console.error('Usage: npm run make-admin -- <email>');
+  console.error('Usage: npm run make-admin -- <email> <password> "<full name>"');
   process.exit(1);
 }
 
 try {
   await connectDB(process.env.MONGO_URI);
-  const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { returnDocument: 'after' });
-  if (!user) {
-    console.error(`No user with email ${email}. Register first, then run this again.`);
-    process.exitCode = 1;
+  const existing = await User.findOneAndUpdate({ email }, { role: 'admin' }, { returnDocument: 'after' });
+
+  if (existing) {
+    console.log(`${existing.fullName} (${existing.email}) is now an admin.`);
   } else {
-    console.log(`${user.fullName} (${user.email}) is now an admin.`);
+    const passwordError = validatePassword(password);
+    if (passwordError) throw new Error(passwordError);
+    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+    const user = await User.create({ fullName, email, passwordHash, role: 'admin' });
+    console.log(`Admin created: ${user.fullName} (${user.email}).`);
   }
+} catch (err) {
+  console.error('Failed:', err.message);
+  process.exitCode = 1;
 } finally {
   await mongoose.disconnect();
 }

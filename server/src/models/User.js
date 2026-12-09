@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 
-export const ROLES = ['student', 'admin'];
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const ROLES = ['parent', 'admin'];
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PHONE_REGEX = /^0\d{8,9}$/; // טלפון ישראלי: 0 ואחריו 8 או 9 ספרות
+
+// מנקה רווחים ומקפים מהטלפון: "052-889 5350" → "0528895350"
+export const cleanPhone = (value) => String(value).replace(/[\s-]/g, '');
 
 const userSchema = new mongoose.Schema(
   {
@@ -20,6 +24,11 @@ const userSchema = new mongoose.Schema(
       lowercase: true, // Roei@Mail.com ו-roei@mail.com נחשבים אותו אימייל
       match: [EMAIL_REGEX, 'Invalid email format'],
     },
+    phone: {
+      type: String,
+      set: cleanPhone,
+      match: [PHONE_REGEX, 'Invalid phone number'],
+    },
     passwordHash: {
       type: String,
       required: true,
@@ -27,8 +36,8 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: { values: ROLES, message: 'Role must be student or admin' },
-      default: 'student',
+      enum: { values: ROLES, message: 'Role must be parent or admin' },
+      default: 'parent', // הרשמה דרך האתר תמיד יוצרת הורה
     },
   },
   { timestamps: true } // מוסיף createdAt ו-updatedAt אוטומטית

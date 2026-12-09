@@ -20,7 +20,7 @@ export function errorHandler(err, req, res, next) {
     return res.status(400).json({ message: `Invalid ${err.path}` });
   }
 
-  // הפרת אינדקס ייחודי (אימייל, קוד קורס, ביקורת כפולה) → 409
+  // הפרת אינדקס ייחודי (אימייל קיים, שני תורים באותה שעה) → 409
   if (err.code === 11000) {
     const field = Object.keys(err.keyValue || {}).join(', ');
     return res.status(409).json({ message: `Duplicate value for: ${field}` });

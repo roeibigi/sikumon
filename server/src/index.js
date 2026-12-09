@@ -1,5 +1,6 @@
 // נקודת הכניסה של השרת: טוען משתני סביבה, מתחבר ל-MongoDB ורק אז מאזין לבקשות.
 import 'dotenv/config';
+process.env.TZ ||= 'Asia/Jerusalem'; // שעות העבודה של הקליניקה מחושבות לפי שעון ישראל
 import app from './app.js';
 import { connectDB } from './config/db.js';
 

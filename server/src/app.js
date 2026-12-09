@@ -4,8 +4,8 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
-import courseRoutes from './routes/courseRoutes.js';
-import summaryRoutes from './routes/summaryRoutes.js';
+import inquiryRoutes from './routes/inquiryRoutes.js';
+import appointmentRoutes from './routes/appointmentRoutes.js';
 
 const app = express();
 
@@ -17,8 +17,8 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
-app.use('/api/courses', courseRoutes);
-app.use('/api/summaries', summaryRoutes); // כולל /api/summaries/:id/reviews
+app.use('/api/inquiries', inquiryRoutes);
+app.use('/api/appointments', appointmentRoutes);
 
 app.use(notFound); // כל נתיב שלא נמצא → 404
 app.use(errorHandler); // מטפל שגיאות מרכזי, תמיד אחרון
