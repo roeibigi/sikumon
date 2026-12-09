@@ -43,9 +43,6 @@ export default function Home() {
               <Link to="/contact" className="btn btn--primary">
                 השאירו פרטים ונחזור אליכם
               </Link>
-              <a href="tel:0528895350" className="btn btn--ghost" dir="ltr">
-                052-8895350
-              </a>
             </div>
           </div>
           <img
