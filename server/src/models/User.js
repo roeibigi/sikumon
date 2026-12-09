@@ -4,7 +4,7 @@ export const ROLES = ['parent', 'admin'];
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PHONE_REGEX = /^0\d{8,9}$/; // טלפון ישראלי: 0 ואחריו 8 או 9 ספרות
 
-// מנקה רווחים ומקפים מהטלפון: "052-889 5350" → "0528895350"
+// מנקה רווחים ומקפים מהטלפון: "050-123 4567" → "0501234567"
 export const cleanPhone = (value) => String(value).replace(/[\s-]/g, '');
 
 const userSchema = new mongoose.Schema(
