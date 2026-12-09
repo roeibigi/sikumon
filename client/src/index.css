@@ -1,14 +1,15 @@
-/* ===== משתני עיצוב (צבעים, רווחים). מצב כהה יוגדר בשלב 6 עם ThemeContext ===== */
+/* ===== משתני עיצוב (צבעים, רווחים) ===== */
 :root {
-  --bg: #f6f7fb;
+  --bg: #f7f8f6;
   --surface: #ffffff;
-  --surface-2: #f1f3f9;
-  --text: #111827;
-  --text-muted: #6b7280;
-  --border: #e3e6ef;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #e8efff;
+  --surface-2: #f0f3f1;
+  --text: #1f2a2e;
+  --text-muted: #5f6b6d;
+  --border: #e1e7e4;
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-soft: #e3f3f0;
+  --success-soft: #e8f6ec;
   --danger: #dc2626;
   --danger-soft: #fdecec;
   --success: #15803d;
@@ -366,5 +367,231 @@ a:hover {
 @media (max-width: 480px) {
   .auth-card {
     padding: 24px 18px;
+  }
+}
+
+.auth-card--wide {
+  max-width: 600px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+}
+.field textarea {
+  resize: vertical;
+}
+
+.alert--success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.error-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ===== כללי לעמודים ===== */
+.narrow {
+  max-width: 720px;
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.page-header h1 {
+  margin: 0;
+}
+.section-title {
+  font-size: 1.15rem;
+  margin: 24px 0 12px;
+}
+.empty-state {
+  padding: 32px 24px;
+  text-align: center;
+}
+.empty-state h2 {
+  font-size: 1.15rem;
+}
+
+/* ===== דף הבית ===== */
+.hero {
+  background: linear-gradient(180deg, var(--primary-soft), var(--bg));
+}
+.hero__inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+.hero h1 {
+  font-size: 2.6rem;
+  margin-bottom: 4px;
+}
+.hero__subtitle {
+  font-size: 1.2rem;
+  color: var(--primary);
+  font-weight: 500;
+  margin-top: 0;
+}
+.hero__actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.hero__image {
+  width: 100%;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  object-fit: cover;
+  aspect-ratio: 4 / 3;
+}
+.section {
+  padding-top: 40px;
+  padding-bottom: 8px;
+}
+.treatments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.treatment {
+  padding: 20px;
+}
+.treatment h3 {
+  font-size: 1.05rem;
+  color: var(--primary);
+}
+.treatment p {
+  margin-bottom: 0;
+}
+.about {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 32px;
+  align-items: center;
+}
+.about__image {
+  width: 100%;
+  border-radius: var(--radius);
+  object-fit: cover;
+  aspect-ratio: 3 / 4;
+}
+.about__list {
+  padding-inline-start: 20px;
+  color: var(--text-muted);
+}
+.cta {
+  text-align: center;
+  margin-bottom: 40px;
+  padding: 32px 24px;
+}
+
+/* ===== תורים ===== */
+.appointment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.appointment-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+}
+.appointment-card__time {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.appointment-card__time strong {
+  font-size: 1.2rem;
+}
+.appointment-card__time span,
+.appointment-card__parent a {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.appointment-card__parent {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.appointment-card--cancelled {
+  opacity: 0.65;
+}
+.badge--booked {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.badge--cancelled {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.date-field {
+  max-width: 260px;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.slot {
+  font: inherit;
+  font-weight: 500;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.slot:hover {
+  border-color: var(--primary);
+}
+.slot--selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.slot:focus-visible {
+  outline: 3px solid var(--primary-soft);
+  outline-offset: 2px;
+}
+
+/* ===== נייד ===== */
+@media (max-width: 760px) {
+  .hero__inner,
+  .about {
+    grid-template-columns: 1fr;
+  }
+  .hero__inner {
+    padding: 32px 16px;
+    gap: 24px;
+  }
+  .hero h1 {
+    font-size: 2rem;
+  }
+  .about__image {
+    max-width: 260px;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .appointment-card {
+    flex-wrap: wrap;
   }
 }

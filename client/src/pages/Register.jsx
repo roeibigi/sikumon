@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import FormField from '../components/FormField.jsx';
-import { validateRegister } from '../utils/validators.js';
+import { validateRegister, serverFieldErrors } from '../utils/validators.js';
 
 const EMPTY_FORM = { fullName: '', email: '', password: '', confirmPassword: '' };
 
@@ -15,7 +15,7 @@ export default function Register() {
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/appointments" replace />;
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -35,10 +35,13 @@ export default function Register() {
     try {
       // confirmPassword לא נשלח לשרת: זו בדיקה של הלקוח בלבד
       await register(form.fullName.trim(), form.email.trim(), form.password);
-      navigate('/', { replace: true });
+      navigate('/appointments', { replace: true });
     } catch (err) {
       if (err.status === 409) setErrors({ email: 'האימייל הזה כבר רשום במערכת' });
-      else if (err.errors) setErrors(err.errors); // שגיאות ולידציה מהשרת לפי שדה
+      else if (err.status === 403)
+        // אין פנייה מאושרת עם האימייל הזה (הלוגיקה העסקית בשרת)
+        setServerError('לא נמצאה פנייה מאושרת עם האימייל הזה. השאירו פרטים, ואחרי שאיילת תחזור אליכם תוכלו להירשם.');
+      else if (err.errors) setErrors(serverFieldErrors(err.errors)); // שגיאות ולידציה מהשרת לפי שדה
       else setServerError(err.message);
     } finally {
       setSubmitting(false);
@@ -49,7 +52,9 @@ export default function Register() {
     <main className="auth-page">
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
         <h1>הרשמה</h1>
-        <p className="muted">הצטרפו כדי לקרוא, להעלות ולדרג סיכומים</p>
+        <p className="muted">
+          ההרשמה פתוחה להורים שהשאירו פרטים והפנייה שלהם אושרה. הירשמו עם אותו אימייל שמסרתם.
+        </p>
 
         {serverError && (
           <div className="alert alert--error" role="alert">
@@ -102,6 +107,8 @@ export default function Register() {
 
         <p className="auth-card__footer">
           כבר יש לך חשבון? <Link to="/login">להתחברות</Link>
+          <br />
+          עוד לא פניתם? <Link to="/contact">השאירו פרטים</Link>
         </p>
       </form>
     </main>
