@@ -15,8 +15,10 @@ export default function Navbar() {
   }, [location.pathname]);
 
   async function handleLogout() {
-    await logout();
+    // קודם יוצאים לדף הבית, ורק אז מתנתקים.
+    // אחרת, אם אנחנו במסך מוגן, ProtectedRoute יראה שאין משתמש ויעביר ל-/login
     navigate('/');
+    await logout();
   }
 
   return (

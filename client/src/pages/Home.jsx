@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useAuth } from '../context/AuthContext.jsx';
 
 // דף הבית: מידע על הקליניקה. התוכן קבוע, ולכן נמצא כאן בקוד ולא במסד הנתונים.
 const TREATMENTS = [
@@ -29,6 +30,8 @@ const TREATMENTS = [
 ];
 
 export default function Home() {
+  const { user, isAdmin } = useAuth();
+
   return (
     <main>
       <section className="hero">
@@ -40,9 +43,22 @@ export default function Home() {
               טיפול אישי שמתחיל בהיכרות עם הילד ועם ההורים, ומלווה את ההתפתחות שלו צעד אחר צעד.
             </p>
             <div className="hero__actions">
-              <Link to="/contact" className="btn btn--primary">
-                השאירו פרטים ונחזור אליכם
-              </Link>
+              {/* השארת פרטים רק לאורחים. מי שמחובר כבר עבר את השלב הזה */}
+              {!user && (
+                <Link to="/contact" className="btn btn--primary">
+                  השאירו פרטים ונחזור אליכם
+                </Link>
+              )}
+              {user && !isAdmin && (
+                <Link to="/appointments/new" className="btn btn--primary">
+                  קביעת תור
+                </Link>
+              )}
+              {isAdmin && (
+                <Link to="/admin/appointments" className="btn btn--primary">
+                  ליומן התורים
+                </Link>
+              )}
             </div>
           </div>
           <img
@@ -82,15 +98,17 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container section">
-        <div className="card cta">
-          <h2>רוצים לבדוק אם הטיפול מתאים לילד שלכם?</h2>
-          <p className="muted">השאירו פרטים, ואחזור אליכם לשיחת היכרות.</p>
-          <Link to="/contact" className="btn btn--primary">
-            השארת פרטים
-          </Link>
-        </div>
-      </section>
+      {!user && (
+        <section className="container section">
+          <div className="card cta">
+            <h2>רוצים לבדוק אם הטיפול מתאים לילד שלכם?</h2>
+            <p className="muted">השאירו פרטים, ואחזור אליכם לשיחת היכרות.</p>
+            <Link to="/contact" className="btn btn--primary">
+              השארת פרטים
+            </Link>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
+import { useAuth } from '../context/AuthContext.jsx';
 import FormField from '../components/FormField.jsx';
 import { inquiriesApi } from '../api/inquiries.js';
 import { validateInquiry, serverFieldErrors } from '../utils/validators.js';
@@ -13,13 +14,17 @@ const EMPTY_FORM = {
   message: '',
 };
 
-// טופס "השאירו פרטים": הדרך היחידה של הורה חדש לפנות לקליניקה. פתוח לכולם.
+// טופס "השאירו פרטים": הדרך היחידה של הורה חדש לפנות לקליניקה. לאורחים בלבד.
 export default function Contact() {
+  const { user, isAdmin } = useAuth();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+
+  // מי שכבר מחובר לא צריך להשאיר פרטים: שולחים אותו לאזור שלו (כמו במסך ההתחברות)
+  if (user) return <Navigate to={isAdmin ? '/admin/appointments' : '/appointments'} replace />;
 
   function handleChange(e) {
     const { name, value } = e.target;
