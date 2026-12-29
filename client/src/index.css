@@ -572,6 +572,136 @@ a:hover {
   outline-offset: 2px;
 }
 
+/* ===== פרטי תור ===== */
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.back-link:hover {
+  color: var(--primary);
+}
+.details {
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.details__list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+}
+.details__list dt {
+  color: var(--text-muted);
+}
+.details__list dd {
+  margin: 0;
+  font-weight: 500;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.move-box {
+  padding: 4px 24px 24px;
+}
+.btn--danger {
+  background: var(--surface);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.btn--danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+/* ===== יומן המטפלת ===== */
+.day-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.day-nav input {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ===== פניות ===== */
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.tab {
+  font: inherit;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.tab--active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.inquiry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inquiry-card {
+  padding: 16px 20px;
+}
+.inquiry-card p {
+  margin: 6px 0;
+}
+.inquiry-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.inquiry-card__header h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.inquiry-card__meta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.inquiry-card__message {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  white-space: pre-wrap;
+}
+.inquiry-card .actions {
+  margin-top: 12px;
+}
+.badge--new {
+  background: #fef3c7;
+  color: var(--warning);
+}
+.badge--approved {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.badge--closed {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
 /* ===== נייד ===== */
 @media (max-width: 760px) {
   .hero__inner,

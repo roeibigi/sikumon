@@ -7,7 +7,9 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import MyAppointments from './pages/MyAppointments.jsx';
 import BookAppointment from './pages/BookAppointment.jsx';
-import Placeholder from './pages/Placeholder.jsx';
+import AppointmentDetails from './pages/AppointmentDetails.jsx';
+import AdminAppointments from './pages/AdminAppointments.jsx';
+import AdminInquiries from './pages/AdminInquiries.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -25,13 +27,13 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/appointments" element={<MyAppointments />} />
           <Route path="/appointments/new" element={<BookAppointment />} />
-          <Route path="/appointments/:id" element={<Placeholder title="פרטי תור" />} />
+          <Route path="/appointments/:id" element={<AppointmentDetails />} />
         </Route>
 
         {/* מסכים למטפלת בלבד */}
         <Route element={<ProtectedRoute adminOnly />}>
-          <Route path="/admin/inquiries" element={<Placeholder title="פניות" />} />
-          <Route path="/admin/appointments" element={<Placeholder title="כל התורים" />} />
+          <Route path="/admin/inquiries" element={<AdminInquiries />} />
+          <Route path="/admin/appointments" element={<AdminAppointments />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

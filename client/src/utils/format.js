@@ -29,3 +29,13 @@ export function todayString() {
 }
 
 export const APPOINTMENT_STATUS = { booked: 'נקבע', cancelled: 'בוטל' };
+
+export const INQUIRY_STATUS = { new: 'חדשה', approved: 'אושרה', closed: 'נסגרה' };
+
+// מוסיף ימים לתאריך בפורמט YYYY-MM-DD (לכפתורי "יום קודם / יום הבא" ביומן)
+export function addDays(dateString, days) {
+  const [y, m, d] = dateString.split('-').map(Number);
+  const date = new Date(y, m - 1, d + days); // JS מסדר לבד מעבר חודש ושנה
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
